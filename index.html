@@ -195,7 +195,7 @@ it:{
  g1:"Ehi! Cosa succede là fuori?",g2:"Ci sono dei saltimbanchi al portone!",
  s_ask:"Mi chiedo: se la guardia guarda gli attori, chi guarda la guardia?",p_later:"Maestro, dopo! Dopo!",
  s_out:"Mai stato così applaudito. E nemmeno ho recitato.",
- c1:"Gli attori hanno lasciato costumi e accessori in giro per la città. Raccogliamoli.",c_prop:"Questo ci servirà. Non so ancora a cosa.",
+ c1:"Gli attori hanno lasciato costumi e accessori in giro per la città. Raccogliamoli.",c_torch:"Ci cercano con le torce. Dove arriva la luce ti vedono: aspetta che passino, o nasconditi dietro le bancarelle.",c_prop:"Questo ci servirà. Non so ancora a cosa.",
  s_stall:"Quante cose in vendita. E nessuno che si chieda perché le compra.",s_fount:"Un'ottima fontana. Mi fa venire delle domande sull'acqua.",
  s_up:"Questa strada sembra molto decisa a non portare da nessuna parte.",s_not:"Non abbiamo ancora finito qui.",
  pl0:"{n}! E quella maschera... Maestro, sei tu?",s_pl1:"Shh. Sono un attore. Anche molto bravo, a dire il vero.",
@@ -321,7 +321,7 @@ en:{
  g1:"Hey! What's going on out there?",g2:"There are jesters at the gate!",
  s_ask:"I wonder: if the guard watches the actors, who watches the guard?",p_later:"Master, later! Later!",
  s_out:"Never been so applauded. And I didn't even perform.",
- c1:"The actors left costumes and props around the city. Let's collect them.",c_prop:"This will come in handy. I don't know for what yet.",
+ c1:"The actors left costumes and props around the city. Let's collect them.",c_torch:"They are searching for us with torches. Where the light reaches, they see you: wait for them to pass, or hide behind the stalls.",c_prop:"This will come in handy. I don't know for what yet.",
  s_stall:"So much for sale. And nobody asks why they buy it.",s_fount:"A fine fountain. It makes me ask questions about water.",
  s_up:"This road seems quite determined to lead nowhere.",s_not:"We're not finished here yet.",
  pl0:"{n}! And that mask... Master, is that you?",s_pl1:"Shh. I'm an actor. A very good one, actually.",
@@ -509,14 +509,15 @@ function charRects(){const s=G.sc,a=[],add=(o,wt)=>{if(o&&typeof o.x=="number"&&
  if(s.id=="hall"||s.id=="city")(s.act||[]).forEach(o=>add(o));return a}
 function ovl(x,y,w,h,r){const ox=Math.min(x+w,r[0]+r[2])-Math.max(x,r[0]),oy=Math.min(y+h,r[1]+r[3])-Math.max(y,r[1]);return ox>0&&oy>0?ox*oy:0}
 function domRects(){const out=[],cr=cv.getBoundingClientRect(),s=scaleNow;if(!cr.width)return out;
- for(const id of["mute","rst","btnA"]){const e=$(id);if(!e||getComputedStyle(e).display=="none")continue;const r=e.getBoundingClientRect();out.push([(r.left-cr.left)/s-3,(r.top-cr.top)/s-3,r.width/s+6,r.height/s+6,5])}return out}
+ for(const id of["mute","rst","btnA","toast"]){const e=$(id);if(!e||getComputedStyle(e).display=="none")continue;const r=e.getBoundingClientRect();out.push([(r.left-cr.left)/s-3,(r.top-cr.top)/s-3,r.width/s+6,r.height/s+6,5])}return out}
 function updBub(dt){const b=$("bub");$("hud").style.visibility=(G.bub||G.scr!="play")?"hidden":"";if(!G.bub){b.style.display="none";return}
  if(!G.talk)G.bubT-=dt;if(G.bubT<=0){G.bub=null;b.style.display="none";return}
  const a=anchor(G.bub.who),s=scaleNow,w=b.offsetWidth/s,h=b.offsetHeight/s,ax=a[0],ay=a[1]; // ay = cima della testa di chi parla
  const cl=(x,y)=>[clamp(x,4,W-w-4),clamp(y,38,H-h-4)];
- const C=[cl(ax-w/2,ay-h-5),cl(ax-w+22,ay-h-5),cl(ax-22,ay-h-5),cl(ax-w/2,ay+38),cl(ax+14,ay+16-h/2),cl(ax-14-w,ay+16-h/2),cl((W-w)/2,38),cl((W-w)/2,H-h-6)];
- const R=charRects().concat(domRects()),sp=[ax-9,ay,18,36,6];R.push(sp);
- const sc=C.map((p,i)=>{let v=i*3;for(const r of R)v+=ovl(p[0],p[1],w,h,r)*r[4];return v});
+ const C=[cl(ax-w/2,ay-h-5),cl(ax-w+22,ay-h-5),cl(ax-22,ay-h-5),cl(ax-w/2,ay+38),cl(ax+14,ay+16-h/2),cl(ax-14-w,ay+16-h/2),cl((W-w)/2,38),cl((W-w)/2,H-h-6),cl(ax-w+22,ay+38),cl(ax-22,ay+38)];
+ const R=charRects().concat(domRects(),G.tagR||[]),sp=[ax-9,ay,18,36,6];R.push(sp);
+ const PEN=[0,3,6,9,12,15,1500,1500,10,12]; // le fasce in alto/basso solo se vicino a chi parla non c'è proprio posto
+ const sc=C.map((p,i)=>{let v=PEN[i];for(const r of R)v+=ovl(p[0],p[1],w,h,r)*r[4];return v});
  let best=0;sc.forEach((v,i)=>{if(v<sc[best])best=i});
  const k=(G.bubPos>=0&&sc[G.bubPos]<=sc[best]+40)?G.bubPos:best;G.bubPos=k;const p=C[k];
  b.style.left=(p[0]*s)+"px";b.style.top=(p[1]*s)+"px";b.classList.toggle("nt",k>2);
@@ -760,14 +761,16 @@ else if(g.st=="back"){const r=g.route&&g.route[0];if(r){if(stepTo(g,r[0],r[1],dt
  else if(g.st=="gate"){const r=g.route&&g.route[0];if(r){if(stepTo(g,r[0],r[1],dt,spd*1.5))g.route.shift()}else{g.mv=false;turn(g,0,dt,6)}}
  if(g.mv){g.ft+=dt;g.fr=((g.ft*7)|0)%2+1}else g.fr=0}
 function guardInvestigate(g,x,y){if(g.st=="gate")return;g.st="inv";g.tx=x;g.ty=y;g.wait=0;g.meter=Math.min(g.meter,.2)}
-function drawGuard(g){const sp=SPR.g[dirOf(g.ang)][g.fr];shadow(g.x,g.y,12);drawChar(sp,g.x,g.y);
+function drawGuard(g){const dd=dirOf(g.ang),sp=SPR.g[dd][g.fr];shadow(g.x,g.y,12);drawChar(sp,g.x,g.y);
+ if(g.torch){const dx={r:8,l:-8,d:7,u:-7}[dd],f=((performance.now()/110)|0)%4;cx.drawImage(CP.torch[f],Math.round(g.x+dx-6),Math.round(g.y-37))}
  if(g.meter>.05||g.st=="inv"){const m=g.meter,x=Math.round(g.x),y=Math.round(g.y-36);
   if(m>.05){cx.fillStyle=OL;cx.fillRect(x-8,y-1,16,5);cx.fillStyle="#f6e6a8";cx.fillRect(x-7,y,14,3);cx.fillStyle=m>.6?"#ba4e36":"#e8b840";cx.fillRect(x-7,y,Math.round(14*Math.min(1,m)),3)}
   else if(g.st=="inv"){txt("?",x,y-6,8,"#f6e6a8","center","rgba(40,24,30,.9)")}}}
 function drawCone(g){const s=G.sc;const N=22,pts=[[g.x,g.y-6]];
  for(let i=0;i<=N;i++){const a=g.ang-g.HA+2*g.HA*i/N;let r=10;for(;r<g.R;r+=5){if(occ(g.x+Math.cos(a)*r,g.y-6+Math.sin(a)*r))break}pts.push([g.x+Math.cos(a)*r,g.y-6+Math.sin(a)*r])}
  cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(Math.round(p[0]),Math.round(p[1])):cx.moveTo(Math.round(p[0]),Math.round(p[1])));cx.closePath();
- const sus=g.meter>.28;cx.fillStyle=sus?"rgba(255,110,70,.2)":"rgba(255,232,130,.15)";cx.fill();cx.strokeStyle=sus?"rgba(255,120,80,.35)":"rgba(255,232,130,.22)";cx.lineWidth=1;cx.stroke()}
+ const sus=g.meter>.28;cx.fillStyle=sus?"rgba(255,110,70,.2)":(g.torch?"rgba(255,184,86,.17)":"rgba(255,232,130,.15)");cx.fill();cx.strokeStyle=sus?"rgba(255,120,80,.35)":"rgba(255,232,130,.22)";cx.lineWidth=1;cx.stroke()}
+function torchGlow(g){const x=Math.round(g.x+({r:8,l:-8,d:7,u:-7}[dirOf(g.ang)])),y=Math.round(g.y-26);[[50,.06],[35,.08],[21,.1]].forEach(([r,a])=>{cx.fillStyle="rgba(255,164,60,"+a+")";cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()})}
 /* ---------- luci: buio con aloni a gradini, in mezza risoluzione ---------- */
 const DK=mk(320,180);
 function darkness(lights,al,t){const x=DK.getContext("2d");x.globalCompositeOperation="source-over";x.clearRect(0,0,320,180);x.fillStyle="rgba(12,8,26,"+al+")";x.fillRect(0,0,320,180);
@@ -931,16 +934,22 @@ function buildCity(){
   Pc(CP.cart,76,318,52,16),Pc(CP.board,236,176,56,8)];
  // anfore lungo la via
  for(let x=388;x<630;x+=32){pr.push(P_("amph",x,278,12,6));pr.push(P_("amph",x+16,342,12,6))}
- s.props=pr;pr.forEach(p=>{if(p.blk)s.walls.push(p.blk)});
+ s.props=pr;pr.forEach(p=>{if(p.blk)s.walls.push(p.blk);if(p.blk&&((p.img&&/house|stall|fountain/.test(p.img))||p.cv===CP.cart)){const b=p.blk;s.occ.push([b[0],b[1]-16,b[2],b[3]+16])}});
  s.dyn=()=>(G.prog.props>=3&&G.prog.plato)?[]:[[614,270,30,80]];
  s.barrier=[[612,126,8,70]];s.walls.push(...s.barrier);
+ /* le guardie ci cercano con la torcia: due pattuglie lente, con pause leggibili */
+ s.guards=[
+  mkGuard(250,140,{ang:0,spd:38,R:88,HA:.5,k:.55,torch:1,wps:[{x:250,y:140,p:1.2,a:0},{x:430,y:140,p:1.4,a:0},{x:440,y:262,p:1,a:Math.PI/2},{x:330,y:288,p:1.2,a:Math.PI},{x:250,y:300,p:.8,a:Math.PI},{x:250,y:220,p:.8,a:-Math.PI/2}]}),
+  mkGuard(580,296,{ang:Math.PI,spd:38,R:88,HA:.5,k:.55,torch:1,wps:[{x:580,y:296,p:1.2,a:Math.PI},{x:480,y:330,p:1,a:Math.PI},{x:400,y:300,p:1,a:-Math.PI/2},{x:450,y:262,p:.8,a:0},{x:560,y:262,p:1.2,a:0}]})];
+ s.hides=[{x:150,y:200,hy:-12,r:28,lk:"lk_stall"},{x:506,y:230,hy:-12,r:28,lk:"lk_stall"},{x:76,y:318,hy:-12,r:28,lk:"lk_cart"}];
  s.items=[{x:96,y:300,c:"cloth",got:false},{x:196,y:236,c:"basket",got:false},{x:548,y:306,c:"maskI",got:false}];
  s.board={x:236,y:176};s.herald={x:274,y:198};s.cguard={x:596,y:160};
  s.phil=[{x:380,y:190,k:0,nm:"nmEut"},{x:216,y:264,k:1,nm:"nmAnt"},{x:462,y:198,k:2,nm:"nmAri"},{x:172,y:258,k:3,nm:"nmAr2"}];
  s.seen={};[s.herald,...s.phil].forEach(n=>s.walls.push([n.x-6,n.y-3,12,5]));
  s.plato={x:322,y:244};s.walkers=[{x:60,y:190,x0:30,x1:250,d:1,k:0,sp:22},{x:380,y:196,x0:370,x1:520,d:-1,k:1,sp:18},{x:300,y:330,x0:240,x1:360,d:1,k:1,sp:26}];
  s.act=[{x:56,y:300},{x:86,y:326}].map((p,i)=>({...p,i,ph:i*2,k:i}));
- s.acts=()=>{const a=[];
+ s.acts=()=>{const a=[],P=G.P;if(P.hid)return[{x:P.x,y:P.y,r:999,label:T("aOut"),fn:unhide}];
+  s.hides.forEach(h=>a.push({x:h.x,y:h.y+8,r:30,label:T("aHide"),pri:4,mk:[h.x,h.y-50],fn:()=>{if(G.talk)return;hide(h);if(!h.said){h.said=1;later(.5,()=>say("s",T(h.lk),3.4,""))}}}));
   s.phil.forEach((p,i)=>a.push(actDo(p.x,p.y+6,"aTalk",()=>philTalk(i),{r:30,mh:44})));
   a.push(actDo(s.herald.x,s.herald.y+6,"aTalk",()=>{if(G.talk)return;if(s.seen.he){say("hr",T("he3"),3.6,"");return}s.seen.he=1;
    talkStart([line("hr","he1"),line("s","s_he1"),line("p","p_he"),line("hr","he2"),line("s","s_he2")],()=>SFX.collect())},{r:30,mh:44}));
@@ -948,21 +957,16 @@ function buildCity(){
   a.push(actDo(438,128,"aRead",()=>{s.seen.tab=1;readStart([{t:T("tb_t"),x:T("tb_1")}],()=>later(.4,()=>say("s",T("tb_r"),4.2,"")))},{r:30,mh:46}));
   a.push(actDo(582,162,"aTalk",()=>{if(G.talk)return;if(s.seen.gd){say("cg",T("gd3"),3.4,"");return}s.seen.gd=1;
    talkStart([line("cg","gd1"),line("s","s_gd"),line("cg","gd2")],()=>{})},{r:34,mh:46}));
-  a.push(actLook(320,226,"s_fount",{r:30,mh:26}),actLook(150,214,"lk_stall",{r:28,mh:36}),actLook(506,246,"lk_stall",{r:28,mh:36}),actLook(420,246,"lk_tree",{r:26,mh:30}),
-   actLook(250,260,"lk_bench",{r:24,mh:20}),actLook(394,174,"lk_bench",{r:24,mh:20}),actLook(76,334,"lk_cart",{r:30,mh:30}),actLook(470,310,"lk_amph",{r:26,mh:34}));
+  a.push(actLook(320,226,"s_fount",{r:30,mh:26}),actLook(420,246,"lk_tree",{r:26,mh:30}),
+   actLook(250,260,"lk_bench",{r:24,mh:20}),actLook(394,174,"lk_bench",{r:24,mh:20}),actLook(470,310,"lk_amph",{r:26,mh:34}));
   return a};
  s.marks=()=>{const m=[];if(!s.seen.board)m.push([s.board.x,s.board.y-52,"!"]);if(!s.seen.he)m.push([s.herald.x,s.herald.y-40,"!"]);s.phil.forEach(p=>{if(!p.won)m.push([p.x,p.y-40,"?"])});return m};
  s.tags=()=>[[s.herald.x,s.herald.y,"nmHer"],[s.cguard.x,s.cguard.y,"nmGua"],...s.phil.map(p=>[p.x,p.y,p.nm])];
  /* pattuglia: arriva quando perdiamo tempo con un filosofo; poi se ne va */
- s.patrolStart=()=>{if(s.guards.length)return;const A=Math.PI;
-  const g=mkGuard(636,206,{ang:A,spd:44,R:100,HA:.6,wps:[{x:560,y:214,p:.7,a:A},{x:470,y:254,p:.8},{x:380,y:268,p:.8,a:A},{x:290,y:278,p:1},{x:190,y:244,p:.8,a:A},{x:120,y:212,p:1,a:Math.PI/2},{x:190,y:244,p:.5},{x:300,y:272,p:.5},{x:440,y:252,p:.5}]});
-  g.ang=g.oang=A;s.guards.push(g);s.patrolT=0;SFX.alert()};
- s.onCaught=()=>{s.guards=[];s.patrolT=0};
+ s.patrolStart=()=>{s.guards.forEach(g=>{if(g.st!="gate")guardInvestigate(g,G.P.x,G.P.y)});SFX.alert()};
+ s.onCaught=()=>{};
  s.update=dt=>{
   if(s.cd>0)s.cd-=dt;
-  if(s.guards.length&&!G.talk){s.patrolT+=dt;const g=s.guards[0];
-   if(s.patrolT>36&&!g.leaving&&g.meter<.1){g.leaving=true;g.st="gate";g.route=[[470,254],[560,214],[640,206]];g.meter=0}
-   if(g.leaving&&g.route&&!g.route.length)s.guards=[]}
   if(s.guards.length)detect(dt);
   s.walkers.forEach(w=>{w.x+=w.d*w.sp*dt;if(w.x>w.x1){w.d=-1}if(w.x<w.x0){w.d=1}});
   s.items.forEach(it=>{if(!it.got&&Math.hypot(G.P.x-it.x,G.P.y-it.y)<18){it.got=true;G.prog.props++;SFX.collect();toast(T("gotProp")+" "+G.prog.props+"/3");
@@ -1085,7 +1089,7 @@ function resetGuard(g){g.x=g.ox;g.y=g.oy;g.ang=g.oang;g.st=g.initSt;g.wi=0;g.pau
 function detect(dt){const s=G.sc;if(G.lock||G.talk)return;
  for(const g of s.guards){let best=0,at=null;const tg=[];if(!G.P.hid)tg.push([G.P.x,G.P.y]);if(G.S.on&&!G.S.hid)tg.push([G.S.x,G.S.y]);
   for(const t of tg){const v=sees(g,t[0],t[1]);if(v>best){best=v;at=t}}
-  if(best>0){g.meter+=dt/.75*(.7+best);g.seenAt=at;if(g.meter>.3&&!g.warned){g.warned=true;SFX.alert()}}
+  if(best>0){g.meter+=dt/.75*(.7+best)*(g.k||1);g.seenAt=at;if(g.meter>.3&&!g.warned){g.warned=true;SFX.alert()}}
   else{g.meter=Math.max(0,g.meter-dt/1.8);if(g.meter<.05)g.warned=false}
   if(g.meter>=1){G.dbg={P:[G.P.x|0,G.P.y|0,!!G.P.hid],S:[G.S.x|0,G.S.y|0,G.S.on,G.S.hid],g:[g.x|0,g.y|0,+g.ang.toFixed(2),g.st,g.wi],vase:G.sc.vase&&G.sc.vase.broken,t:G.play|0};caught();return}}}
 function caught(){if(G.lock)return;G.lock=true;G.caught++;SFX.spot();G.path=[];G.keys={};
@@ -1124,7 +1128,7 @@ function startScene(n){
  G.scr="play";
  if(n==0)later(.5,()=>talkStart([line("p","p1"),line("s","s1"),line("p","p2"),line("s","s2"),line("p","p3"),line("s","s3"),line("p","p4"),line("s","s4"),line("p","p5"),line("s","s5")],()=>{updObj();later(1.4,()=>{if(G.scn==0&&!G.talk)say("soc0",T("tip_cone"),6,"")})}));
  if(n==1)later(.6,()=>talkStart([line("p","e1"),{w:"s",t:T("e2"),on:()=>{G.S.mask=true;SFX.collect()}},line("p","e3"),line("p","e4")],()=>{updObj()}));
- if(n==2)later(.6,()=>{say("p",T("c1"),3.6)});
+ if(n==2){later(.6,()=>{say("p",T("c1"),3.6)});later(5.2,()=>{if(G.scn==2&&!G.talk&&!G.lock&&!G.tips.cTorch){G.tips.cTorch=1;say("s",T("c_torch"),5.6,"")}})}
  if(n==3)later(.6,()=>{updObj()});
  if(n==4){G.lock=true;G.board=3;G.S.on=true;G.S.mask=false;G.S.hid=false;G.P.x=296;G.P.y=258;G.P.dir="r";G.S.x=340;G.S.y=246;G.S.dir="l";G.trail=[];G.cap=T("capSchool");G.capT=3.4;
   later(3.8,()=>talkStart([line("s","sc1"),line("k0","sc2"),line("s","sc3"),line("p","sc4"),line("s","sc5"),line("k1","sc6"),line("s","sc7")],()=>{G.endShown=true;G.endT=0;if(!themeOK())SFX.fin()}))}
@@ -1221,6 +1225,7 @@ function waterFx(t){cx.fillStyle="rgba(255,255,255,.35)";for(let i=0;i<46;i++){c
 function frame(t){
  const s=G.sc;cx.drawImage(s.bg,0,0);if(s.id=="harbour")waterFx(t);
  s.guards.forEach(g=>{if(!G.lock)drawCone(g)});
+ s.guards.forEach(g=>{if(g.torch&&!G.lock)torchGlow(g)});
  const list=[];s.props.forEach(p=>list.push({y:p.y,f:()=>propDraw(p)}));s.draw(t,list);
  const P=G.P,S=G.S;
  if(S.on)list.push({y:S.y,f:()=>{if(S.hid&&P.hid)return;const sp=(S.mask?SPR.sm:SPR.s)[S.dir][S.fr];shadow(S.x,S.y,12);drawChar(sp,S.x,S.y)}});
@@ -1234,12 +1239,29 @@ function frame(t){
 }
 function pxArrow(x,y,big){const w=big?6:4;cx.fillStyle=OL;cx.fillRect(x-w-1,y-1,2*w+3,big?5:4);cx.fillRect(x-w+1,y+(big?4:3),2*w-1,3);cx.fillRect(x-w+3,y+(big?7:6),2*w-5,3);cx.fillRect(x-1,y+(big?10:9),3,2);
  cx.fillStyle="#e8b840";cx.fillRect(x-w,y,2*w+1,big?3:2);cx.fillRect(x-w+2,y+(big?3:2),2*w-3,3);cx.fillRect(x-1,y+(big?6:5),3,3)}
-function drawMarks(t){const s=G.sc;if(G.scr!="play"||G.talk||G.lock||!s)return;
+function drawMarks(t){const s=G.sc;G.tagR=[];if(G.scr!="play"||G.talk||G.lock||!s)return;
  (s.marks?s.marks():[]).forEach(m=>{const b=Math.round(Math.sin(t*4+m[0]*.1)*2),x=Math.round(m[0]),y=Math.round(m[1])+b;
   cx.fillStyle=OL;cx.fillRect(x-5,y-5,11,11);cx.fillRect(x-1,y+6,3,2);cx.fillStyle="#f6e6a8";cx.fillRect(x-4,y-4,9,9);cx.fillRect(x,y+6,1,1);txt(m[2],x+1,y-3,8,"#7a3a22","center","rgba(0,0,0,0)")});
- (s.tags?s.tags():[]).forEach(([x,y,k])=>{if(Math.hypot(G.P.x-x,G.P.y-y)<54){const tx=T(k),w=tx.length*8+8;cx.fillStyle="rgba(20,14,30,.8)";cx.fillRect(Math.round(x-w/2),Math.round(y+3),w,12);txt(tx,x+1,y+6,8,"#f6e6a8","center","rgba(0,0,0,0)")}});
+ drawTags(s);
  const a=G.near;if(a&&a.mk&&!G.board){const b=Math.round(Math.sin(t*6)*2);pxArrow(Math.round(a.mk[0]),Math.round(a.mk[1])+b,false)}
  if(G.arrowT>0){const tg=objTarget();if(tg){const b=Math.round(Math.sin(t*6)*3);cx.globalAlpha=Math.min(1,G.arrowT);pxArrow(Math.round(tg[0]),Math.round(tg[1])-22+b,true);cx.globalAlpha=1}}}
+/* cartellini dei nomi: mai uno sopra l'altro, né sopra altri personaggi */
+function drawTags(s){const tg=[];(s.tags?s.tags():[]).forEach(([x,y,k])=>{if(Math.hypot(G.P.x-x,G.P.y-y)<54){const tx=T(k);tg.push({x,y,tx,w:tx.length*8+8})}});
+ if(!tg.length)return;
+ const chars=charRects(),mk=(s.marks?s.marks():[]).map(m=>[m[0]-6,m[1]-7,13,14,2]),placed=[];
+ const CAND=[[0,3],[0,16],[0,29],[0,-46],[0,-59]];
+ tg.sort((a,b)=>a.x-b.x||a.y-b.y).forEach(o=>{let best=null,bs=1e9;
+  CAND.forEach(([dx,dy],i)=>{let L=Math.round(o.x-o.w/2)+dx,T0=Math.round(o.y)+dy,sc=i*6;
+   if(L<2)L=2;if(L+o.w>638)L=638-o.w;if(T0<40)sc+=2000;if(T0+12>356)sc+=2000;
+   const own=chars.filter(r=>Math.abs(r[0]+9-o.x)<1&&Math.abs(r[1]+33-o.y)<1);
+   chars.forEach(r=>{if(own.includes(r))return;sc+=ovl(L,T0,o.w,12,r)*(r[4]||1)*2});
+   mk.forEach(r=>{sc+=ovl(L,T0,o.w,12,r)*r[4]});
+   placed.forEach(r=>{sc+=ovl(L-2,T0-1,o.w+4,14,r)*60});
+   if(sc<bs){bs=sc;best=[L,T0]}});
+  placed.push([best[0],best[1],o.w,12]);G.tagR.push([best[0]-2,best[1]-2,o.w+4,16,5]);
+  {const ox=Math.round(o.x),oy=Math.round(o.y);cx.fillStyle="rgba(246,230,168,.85)";
+   if(best[1]>oy+4)cx.fillRect(ox,oy+1,1,best[1]-oy-1);else if(best[1]+12<oy-31)cx.fillRect(ox,best[1]+12,1,oy-30-best[1]-12)}
+  cx.fillStyle="rgba(20,14,30,.8)";cx.fillRect(best[0],best[1],o.w,12);txt(o.tx,best[0]+o.w/2+1,best[1]+3,8,"#f6e6a8","center","rgba(0,0,0,0)")})}
 function titleBack(t){
  const s=G.scenes[3];cx.drawImage(s.bg,0,0);waterFx(t);
  cx.drawImage(IM.boat1,Math.round(210+Math.sin(t*.6)*5),Math.round(268+Math.sin(t*1.1)*1.5));cx.drawImage(IM.boat3,Math.round(470),Math.round(262+Math.sin(t*.9)*1.5));cx.drawImage(IM.boat2,Math.round(520+Math.sin(t*.5)*4),Math.round(84+Math.sin(t*1.3)*1.5));
